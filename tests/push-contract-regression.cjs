@@ -16,7 +16,7 @@ for (const handler of ['handleStatus', 'handleTest', 'handleWebhook']) {
   assert.ok(api.includes(handler), `missing server handler: ${handler}`);
 }
 assert.ok(notifications.includes('subscribeToPush') && notifications.includes('sendTestPush'));
-assert.ok(app.includes('function PushNotificationPanel') && app.includes('<PushNotificationPanel sessionToken={customerSessionToken} />'));
+assert.ok(app.includes('function PushNotificationPanel') && app.includes('<PushNotificationPanel sessionToken={sessionToken} />'));
 assert.ok(serviceWorker.includes("self.addEventListener('push'"));
 assert.ok(serviceWorker.includes("self.addEventListener('notificationclick'"));
 assert.ok(fs.existsSync(path.join(__dirname, '..', 'supabase/functions/veresiye-push-list/index.ts')));
