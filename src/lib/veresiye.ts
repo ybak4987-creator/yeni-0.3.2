@@ -64,6 +64,8 @@ type CustomerLoginResponse = {
   session_token?: string;
   expires_in?: number;
   customer?: { id: string; name: string; balance: number | string };
+  account_status_version?: number;
+  payment_allocation?: string;
   transactions?: Array<{
     id: string;
     date: string;
@@ -131,6 +133,11 @@ export async function customerLogin(code: string, sessionToken?: string): Promis
   if (!data?.success || !data.customer || !Array.isArray(data.transactions) || !data.session_token) {
     throw new Error(data?.message || 'Giriş kodu hatalı veya web erişiminiz kapalı.');
   }
+  if (data.account_status_version !== 2 || data.payment_allocation !== 'oldest_first'
+    || data.transactions.some((transaction) => !Number.isFinite(Number(transaction.creditAmount))
+      || !Number.isFinite(Number(transaction.openAmount)))) {
+    throw new Error('Açık hesap ve alışveriş geçmişi servisi güncel değil. Lütfen uygulama yöneticisinin Supabase veresiye-portal-login fonksiyonunu 0.3.2 sürümüyle güncellemesini isteyin.');
+  }
 
   const transactions = data.transactions.map((transaction) => ({
     id: transaction.id,
@@ -138,9 +145,8 @@ export async function customerLogin(code: string, sessionToken?: string): Promis
     time: transaction.time,
     total: Number(transaction.total),
     creditAmount: Number(transaction.creditAmount ?? transaction.total),
-    // Older Edge Function responses are conservatively treated as open until the updated function is deployed.
-    openAmount: Number(transaction.openAmount ?? transaction.creditAmount ?? transaction.total),
-    items: transaction.items.map((item) => ({
+    openAmount: Number(transaction.openAmount),
+    items: (transaction.items || []).map((item) => ({
       product: item.product,
       quantity: Number(item.quantity),
       unitPrice: Number(item.unitPrice),

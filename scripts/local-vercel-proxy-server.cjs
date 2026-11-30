@@ -65,7 +65,7 @@ const server = http.createServer(async (incoming, outgoing) => {
     end() { outgoing.end(); return this; },
   };
   try { await handler(req, res); }
-  catch (error) { outgoing.statusCode = 500; outgoing.end(JSON.stringify({ error: 'local handler failure' })); }
+  catch { outgoing.statusCode = 500; outgoing.end(JSON.stringify({ error: 'local handler failure' })); }
 });
 
 server.listen(8788, '127.0.0.1', () => process.stdout.write('READY http://127.0.0.1:8788\n'));

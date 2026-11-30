@@ -29,13 +29,14 @@ assert.match(app, /Tamamlanan veresiye tutarı/, 'completed history must be labe
 assert.match(login, /payment_allocation: 'oldest_first'/, 'server must document oldest-first payment allocation');
 assert.match(login, /splitCreditAmounts/, 'split sales must calculate only their credit portion');
 assert.match(login, /allocateBalanceToPurchases\(transactions, customer\.balance\)/, 'account allocation must use the authoritative ProPOS customer balance');
-assert.match(allocation, /sort\(\(left, right\) => Number\(right\.createdAt\) - Number\(left\.createdAt\)\)/, 'remaining balance must be allocated newest-first after older debts are considered settled');
-assert.match(allocation, /Math\.min\(creditAmount, remainingBalance\)/, 'each open purchase must be capped at its original credit amount');
+assert.match(allocation, /Number\(right\.transaction\.createdAt \|\| 0\)/, 'remaining balance must be allocated newest-first after older debts are considered settled');
+assert.match(allocation, /Math\.min\(creditKurus, remainingKurus\)/, 'each open purchase must be capped at its original credit amount in kuruş');
+assert.match(allocation, /Math\.round\(number \* 100\)/, 'allocation must use integer kuruş to avoid floating-point drift');
 assert.doesNotMatch(app, /customer-support-card/, 'generic bottom support card must be removed');
 assert.match(app, /customerRefreshError/, 'refresh errors must be visible to customers');
-assert.match(worker, /silopi-veresiye-v10/, 'service worker cache must be bumped for the updated app shell');
+assert.match(worker, /silopi-veresiye-v11/, 'service worker cache must be bumped for the updated app shell');
 assert.match(login, /\.from\('customers'\)[\s\S]*?\.select\('id,name,balance,created_at'\)/, 'portal must continue reading ProPOS customer records');
 assert.doesNotMatch(login, /\.from\('customer_payments'\)/, 'customer portal must not expose payment movements');
-assert.equal(packageJson.version, '0.3.1', 'package version must match the enhancement release');
+assert.equal(packageJson.version, '0.3.2', 'package version must match the notification/account-history fix release');
 
 console.log('PASS: session-based refresh, month filter, period-aware printable statement, WhatsApp per-product WhatsApp appeals, open-account/history allocation, refresh errors, cache bump, read-only customer data contract, and release version.');

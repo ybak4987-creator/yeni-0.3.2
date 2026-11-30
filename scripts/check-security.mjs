@@ -86,7 +86,7 @@ if (!existsSync(join(root, 'vercel.json'))) failures.push('Vercel deployment con
 if (vercel.outputDirectory !== 'dist' || !vercel.functions?.['api/veresiye/[function].ts']) failures.push('Vercel build output or API function configuration is incomplete.');
 if (!existsSync(join(root, '.nvmrc')) || read('.nvmrc').trim() !== '22') failures.push('Node.js build version must be pinned to 22.');
 if (!existsSync(join(root, 'functions/api/veresiye/[name].js'))) failures.push('Cloudflare Pages API route is missing.');
-if (!/pages_build_output_dir = \"\.\/dist\"/.test(read('wrangler.toml'))) failures.push('Cloudflare Pages output directory must be configured as dist.');
+if (!/pages_build_output_dir = "\.\/dist"/.test(read('wrangler.toml'))) failures.push('Cloudflare Pages output directory must be configured as dist.');
 if (!existsSync(join(root, 'DEPLOYMENT_CLOUDFLARE_PAGES.md'))) failures.push('Cloudflare Pages deployment instructions are missing.');
 
 if (failures.length) {

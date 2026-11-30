@@ -172,7 +172,7 @@ Deno.serve(async (request: Request) => {
     // ProPOS exposes one aggregate customer balance. Payment movements remain private;
     // allocate the remaining amount to newest credit purchases (oldest debts settle first).
     const allocatedTransactions = allocateBalanceToPurchases(transactions, customer.balance);
-    const portalTransactions = allocatedTransactions.map(({ createdAt, ...transaction }) => transaction);
+    const portalTransactions = allocatedTransactions;
 
     const newSessionToken = await signCustomerSessionToken({
       customer_id: customer.id,
@@ -190,7 +190,7 @@ Deno.serve(async (request: Request) => {
       session_token: newSessionToken,
       expires_in: 30 * 24 * 60 * 60,
       customer: { id: customer.id, name: customer.name, balance: Number(customer.balance || 0) },
-      account_status_version: 1,
+      account_status_version: 2,
       payment_allocation: 'oldest_first',
       transactions: portalTransactions,
     });
