@@ -3,6 +3,11 @@ import type { FormEvent, ReactNode } from 'react';
 import QRCode from 'qrcode';
 import {
   ArrowUpRight,
+  Bell,
+  AlertCircle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   CalendarDays,
   ChevronRight,
   Clock3,
@@ -368,7 +373,7 @@ function App() {
   }
 
   if (view === 'customer' && selectedCustomer) {
-    return <CustomerDashboard customer={selectedCustomer} purchases={customerPurchases} onLogout={logoutCustomer} onRefresh={handleCustomerRefresh} isRefreshing={isRefreshingCustomer} lastUpdatedAt={lastCustomerUpdate} refreshError={customerRefreshError} />;
+    return <CustomerDashboard customer={selectedCustomer} purchases={customerPurchases} sessionToken={customerSessionToken} onLogout={logoutCustomer} onRefresh={handleCustomerRefresh} isRefreshing={isRefreshingCustomer} lastUpdatedAt={lastCustomerUpdate} refreshError={customerRefreshError} />;
   }
 
   return (
@@ -468,9 +473,156 @@ function LoginScreen(props: LoginScreenProps) {
   </div></div>;
 }
 
+function PushNotificationPanel({ sessionToken }: { sessionToken: string }) {
+  const [busy, setBusy] = useState<'subscribe' | 'test' | null>(null);
+  const [message, setMessage] = useState('');
+  const [messageType, setMessageType] = useState<'success' | 'error'>('success');
+  const [diagnostics, setDiagnostics] = useState<PushDiagnostic[]>([]);
+  const [checking, setChecking] = useState(true);
+  const [enabledAfterClick, setEnabledAfterClick] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void collectDiagnostics(sessionToken).then((items) => {
+      if (cancelled) return;
+      setDiagnostics(items);
+      setChecking(false);
+    }).catch(() => {
+      if (cancelled) return;
+      setDiagnostics([]);
+      setChecking(false);
+    });
+    return () => { cancelled = true; };
+  }, [sessionToken]);
+
+  const refresh = async () => {
+    const items = await collectDiagnostics(sessionToken);
+    setDiagnostics(items);
+    return items;
+  };
+
+  const subscriptionReady = enabledAfterClick
+    || diagnostics.some((item) => item.key === 'subscription' && item.status === 'ok');
+
+  const handleSubscribe = async () => {
+    setBusy('subscribe');
+    setMessage('');
+    try {
+      const result = await subscribeToPush(sessionToken);
+      setEnabledAfterClick(true);
+      setMessageType('success');
+      setMessage(result.message);
+      setExpanded(false);
+      await refresh();
+    } catch (error) {
+      setMessageType('error');
+      setMessage(error instanceof Error ? error.message : 'Bildirim aboneliği oluşturulamadı.');
+      await refresh().catch(() => undefined);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleTest = async () => {
+    setBusy('test');
+    setMessage('');
+    try {
+      setMessageType('success');
+      setMessage(await sendTestPush(sessionToken));
+      setExpanded(true);
+      await refresh();
+    } catch (error) {
+      setMessageType('error');
+      setMessage(error instanceof Error ? error.message : 'Test bildirimi gönderilemedi.');
+      setExpanded(true);
+      await refresh().catch(() => undefined);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (checking) {
+    return <div className="notify-checking" role="status">Bildirim durumu kontrol ediliyor…</div>;
+  }
+
+  if (subscriptionReady) {
+    return (
+      <section className="notify-enabled" aria-label="Bildirim durumu">
+        <div className="notify-enabled-summary">
+          <span className="notify-enabled-icon"><CheckCircle2 size={17} /></span>
+          <span className="notify-enabled-copy">
+            <strong>Bildirimler açık</strong>
+            <small>Bu cihaz yeni alışveriş ve ödeme hareketlerini alacak.</small>
+          </span>
+          <button
+            type="button"
+            className="notify-enabled-toggle"
+            onClick={() => setExpanded((value) => !value)}
+            aria-expanded={expanded}
+            aria-label={expanded ? 'Bildirim seçeneklerini gizle' : 'Bildirim seçeneklerini göster'}
+          >
+            {expanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+          </button>
+        </div>
+        {expanded && (
+          <div className="notify-enabled-details">
+            <div className="notify-test-row">
+              <span>Bildirim bağlantısını kontrol etmek için test gönderin.</span>
+              <button type="button" className="notify-test-button" onClick={() => void handleTest()} disabled={busy !== null}>
+                <Bell size={15} /> {busy === 'test' ? 'Gönderiliyor…' : 'Test et'}
+              </button>
+            </div>
+            {message && <p className={`notify-message notify-message-${messageType}`} role="status">{message}</p>}
+            <details className="push-diagnostics">
+              <summary>Bağlantı ayrıntıları</summary>
+              <div className="push-diagnostics-list">
+                {diagnostics.map((item) => (
+                  <div className="push-diagnostic-row" key={item.key}>
+                    <span className={`push-diagnostic-indicator push-diagnostic-${item.status}`} aria-hidden="true">
+                      {item.status === 'ok' ? <CheckCircle2 size={15} /> : <AlertCircle size={15} />}
+                    </span>
+                    <span className="push-diagnostic-label">{item.label}</span>
+                    <small>{item.detail}</small>
+                  </div>
+                ))}
+              </div>
+            </details>
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  const denied = diagnostics.some((item) => item.key === 'permission' && item.status === 'error');
+  if (denied) {
+    return (
+      <div className="notify-note" role="status">
+        <Bell size={15} />
+        <span>Bildirim izni tarayıcı ayarlarında kapalı. İzinleri açtıktan sonra bu ekrandan tekrar deneyebilirsiniz.</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="notify-prompt-wrap">
+      <button type="button" className="notify-prompt" onClick={() => void handleSubscribe()} disabled={busy !== null || !sessionToken}>
+        <Bell size={18} />
+        <span>
+          <strong>{busy === 'subscribe' ? 'Bildirimler açılıyor…' : 'Bildirimleri aç'}</strong>
+          Yeni alışveriş ve ödeme olduğunda haber verelim.
+        </span>
+        <ChevronRight size={18} />
+      </button>
+      {message && <p className={`notify-message notify-message-${messageType}`} role="alert">{message}</p>}
+    </div>
+  );
+}
+
 function CustomerDashboard({
   customer,
   purchases,
+  sessionToken,
   onLogout,
   onRefresh,
   isRefreshing,
@@ -479,6 +631,7 @@ function CustomerDashboard({
 }: {
   customer: Customer;
   purchases: Purchase[];
+  sessionToken: string;
   onLogout: () => void;
   onRefresh: () => void;
   isRefreshing: boolean;
@@ -491,6 +644,13 @@ function CustomerDashboard({
   const [activeAccountTab, setActiveAccountTab] = useState<'open' | 'history'>(() => purchases.some((purchase) => purchase.openAmount > 0.009) ? 'open' : 'history');
   const openPurchases = useMemo(() => purchases.filter((purchase) => purchase.openAmount > 0.009), [purchases]);
   const historyPurchases = useMemo(() => purchases.filter((purchase) => purchase.openAmount <= 0.009), [purchases]);
+  useEffect(() => {
+    // Refresh sonrası sekme ve dönem seçimini güncel hesap sonucuna göre eşitle.
+    setActiveAccountTab(purchases.some((purchase) => purchase.openAmount > 0.009) ? 'open' : 'history');
+    setExpandedPurchase(null);
+    setShowAll(false);
+    setSelectedMonth('all');
+  }, [purchases]);
   const activePurchases = activeAccountTab === 'open' ? openPurchases : historyPurchases;
   const availableMonths = useMemo(() => Array.from(new Set(
     purchases.map((purchase) => monthKeyFromDate(purchase.date)).filter((value): value is string => Boolean(value)),
@@ -511,6 +671,7 @@ function CustomerDashboard({
     <header className="customer-header"><div className="customer-brand"><BrandMark /></div><div className="store-identity"><Store size={19} /><span>Ferhat Büfe</span></div><button className="header-logout" onClick={onLogout}><LogOut size={16} /> Çıkış</button></header>
     <main className="customer-main">
       <section className="customer-profile"><div className="customer-avatar"><UserRound size={24} /></div><div><h1>{customer.name}</h1><p>Veresiye Hesabım</p></div></section>
+      <PushNotificationPanel sessionToken={sessionToken} />
       <section className="balance-card"><div className="balance-top"><span><WalletCards size={18} /> {customer.balance < -0.009 ? 'Mağazadaki Avansınız' : customer.balance > 0.009 ? 'Güncel Toplam Borç' : 'Güncel Bakiye'}</span><ShieldCheck size={18} /></div><strong>{formatMoney(Math.abs(customer.balance))}{customer.balance < -0.009 ? ' alacak' : ''}</strong><div className="balance-bottom"><span><Clock3 size={14} /> Son hareket: {customer.lastActivity}</span><span className="balance-status"><i /> Hesap aktif</span></div></section>
       {unmatchedBalance > 0.009 && <div className="account-reconciliation-note" role="status"><strong>Bilgi: Cari bakiye eşleşmesi</strong><p>ProPOS'taki toplam borcun {formatMoney(unmatchedBalance)} tutarındaki bölümü listelenen veresiye fişleriyle eşleşmiyor. Bu tutarın kontrol edilmesi için Ferhat Büfe ile görüşün.</p></div>}
 
