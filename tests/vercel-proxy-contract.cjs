@@ -48,7 +48,6 @@ async function call(options) {
   const originalFetch = global.fetch;
   const originalKey = process.env.SUPABASE_PUBLISHABLE_KEY;
   process.env.SUPABASE_PUBLISHABLE_KEY = 'eyJhbGciOiJIUzI1NiJ9.stale-invalid-key';
-  const originalSecret = process.env.VERESIYE_PROXY_SHARED_SECRET;
   let upstreamCalls = 0;
   let lastUpstream = null;
   try {
