@@ -2,7 +2,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
-const Module = require('node:module');
 const ts = require('typescript');
 
 const root = path.resolve(__dirname, '..');
@@ -22,7 +21,7 @@ new Function('exports', 'require', 'module', '__filename', '__dirname', compiled
   mockModule.exports, mockRequire, mockModule, sourcePath, path.dirname(sourcePath),
 );
 
-function makeRequest({ method, url, body = '', headers = {} }) {
+function makeRequest({ method, url, headers = {} }) {
   const req = new EventEmitter();
   req.method = method;
   req.url = url;
