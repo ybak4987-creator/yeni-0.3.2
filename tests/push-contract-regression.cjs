@@ -17,7 +17,7 @@ for (const handler of ['handleStatus', 'handleTest', 'handleWebhook']) {
 }
 assert.ok(notifications.includes('subscribeToPush') && notifications.includes('sendTestPush'));
 assert.ok(app.includes("import { collectDiagnostics, sendTestPush, subscribeToPush, type PushDiagnostic } from '@/notifications';"), 'customer app must import the notification helpers it renders');
-const appShellMatch = serviceWorker.match(/const APP_SHELL = \\[([\\s\\S]*?)\\];/);
+const appShellMatch = serviceWorker.match(/const APP_SHELL = \[([\s\S]*?)\];/);
 assert.ok(appShellMatch, 'service worker app shell must be declared');
 const appShellUrls = [...appShellMatch[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
 assert.equal(new Set(appShellUrls).size, appShellUrls.length, 'service worker precache must not contain duplicate URLs');
