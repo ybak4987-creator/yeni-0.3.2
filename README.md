@@ -32,7 +32,7 @@ Proje hedefi yalnızca `ukfeuojhigxxxlnhsmls` kişisel Yunus ProPOS Supabase pro
 ## Hızlı başlangıç
 
 ```bash
-npm ci
+npm install
 npm run dev
 ```
 
