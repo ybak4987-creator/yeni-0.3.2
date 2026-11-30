@@ -1,0 +1,47 @@
+name: Verify and package SD Veresiye 0.3.2
+
+on:
+  push:
+    branches:
+      - fix/push-account-history-0.3.2
+
+permissions:
+  contents: write
+
+jobs:
+  verify-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/push-account-history-0.3.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Generate synchronized lockfile
+        run: npm install --package-lock-only --no-audit --no-fund
+      - name: Install from lockfile
+        run: npm ci
+      - name: Run project checks
+        run: npm run check
+      - name: Commit synchronized lockfile
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: sync 0.3.2 package lock"
+            git push origin HEAD:fix/push-account-history-0.3.2
+          fi
+      - name: Package source release
+        run: |
+          mkdir -p release
+          zip -qr release/SD-Veresiye-0.3.2.zip . \
+            -x ".git/*" "node_modules/*" "dist/*" "release/*"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SD-Veresiye-0.3.2
+          path: release/SD-Veresiye-0.3.2.zip
+          if-no-files-found: error
+          retention-days: 14
