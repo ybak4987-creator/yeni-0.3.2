@@ -98,7 +98,7 @@ Deno.serve(async(req)=>{
         return json({success:false,message:"Olay bilgisi geçersiz."},400);
       const {data:business,error:be}=await db.rpc("get_default_business_id");
       if(be||typeof business!=="string"||!business)throw new Error("İşletme doğrulanamadı.");
-      let customerId=""; let businessId=business; let title="SD Veresiye"; let message="";
+      let customerId=""; const businessId=business; const title="SD Veresiye"; let message="";
       if(eventType==="sales"){
         const {data:sale,error}=await db.from("sales").select("id,customer_id,business_id,total,refund_amount,payment_method,deleted_at")
           .eq("id",eventId).maybeSingle();
