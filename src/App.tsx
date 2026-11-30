@@ -179,8 +179,11 @@ function App() {
       // Rotate the signed 30-day token after every successful restore.
       try { window.localStorage.setItem(CUSTOMER_SESSION_KEY, result.sessionToken); } catch { /* Login remains valid for this visit if storage is disabled. */ }
       setView('customer');
-    }).catch(() => {
-      try { window.localStorage.removeItem(CUSTOMER_SESSION_KEY); } catch { /* storage may be disabled */ }
+    }).catch((error) => {
+      if (cancelled) return;
+      // Sunucu geçici olarak erişilemiyorsa veya hesap API sürümü güncel değilse
+      // müşterinin hatırlanan oturum anahtarını gereksiz yere silme.
+      setLoginError(error instanceof Error ? error.message : 'Kayıtlı oturum doğrulanamadı. Lütfen tekrar giriş yapın.');
     }).finally(() => {
       if (!cancelled) setIsLoading(false);
     });
