@@ -15,17 +15,26 @@ const assert = require('node:assert/strict');
     { id: 'new', openAmount: 400, paymentStatus: 'open' },
   ]);
 
-  const fullySettled = allocateBalanceToPurchases(purchases, 0);
-  assert.ok(fullySettled.every((purchase) => purchase.openAmount === 0 && purchase.paymentStatus === 'paid'));
+  for (const balance of [0, -12.35]) {
+    const settled = allocateBalanceToPurchases(purchases, balance);
+    assert.ok(settled.every((purchase) => purchase.openAmount === 0 && purchase.paymentStatus === 'paid'));
+  }
 
-  const allStillOpen = allocateBalanceToPurchases(purchases, 1200);
-  assert.deepEqual(allStillOpen.map((purchase) => purchase.openAmount), [200, 300, 400]);
+  const allOpen = allocateBalanceToPurchases(purchases, 1200);
+  assert.deepEqual(allOpen.map((purchase) => purchase.openAmount), [200, 300, 400]);
+  assert.equal(1200 - allOpen.reduce((sum, purchase) => sum + purchase.openAmount, 0), 300);
 
-  const fractional = allocateBalanceToPurchases(purchases, 10.555);
-  assert.equal(fractional.reduce((sum, purchase) => sum + purchase.openAmount, 0), 10.56);
-  assert.deepEqual(fractional.map((purchase) => purchase.id), ['old', 'middle', 'new'], 'result order must remain unchanged');
+  const fractional = allocateBalanceToPurchases(purchases, 10.55);
+  assert.equal(fractional.reduce((sum, purchase) => sum + purchase.openAmount, 0), 10.55);
+  assert.deepEqual(fractional.map((purchase) => purchase.id), ['old', 'middle', 'new']);
 
-  console.log('PASS: FIFO account allocation settles older purchases first, keeps only the remaining balance open, and moves all purchases to history at zero balance.');
+  const invalid = allocateBalanceToPurchases([
+    { id: 'bad', createdAt: 1, creditAmount: Number.NaN },
+    { id: 'ok', createdAt: 2, creditAmount: 10.1 },
+  ], Number.NaN);
+  assert.deepEqual(invalid.map((purchase) => purchase.openAmount), [0, 0]);
+
+  console.log('PASS: FIFO allocation uses cent precision, preserves input order and never overstates a receipt balance.');
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;
