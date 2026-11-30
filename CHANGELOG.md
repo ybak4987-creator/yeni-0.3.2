@@ -1,5 +1,15 @@
 # SilopiDijital Veresiye — Değişiklik Günlüğü
 
+## 0.3.2
+
+- Web Push aboneliği, bildirim durumu, test bildirimi ve daraltılabilir müşteri paneli eklendi.
+- Service Worker push ve notificationclick olaylarını işler; API ve oturum yanıtları önbelleğe alınmaz.
+- Eski Edge Function yanıtlarında `openAmount` eksik olduğunda tüm fişleri açık sayan varsayılan kaldırıldı; `account_status_version: 2` zorunludur.
+- Bakiye yenilendiğinde Açık Hesap / Alışveriş Geçmişi sekmesi güncel sınıflandırmaya göre yeniden seçilir.
+- FIFO dağıtımı integer kuruş hesabına taşındı ve regresyon testleri genişletildi.
+- Canlı müşteri, satış ve ödeme verileri değiştirilmedi.
+
+
 ## 0.3.1
 
 - Açık Hesap / Alışveriş Geçmişi sekmeleri eklendi; güncel Cari bakiyesi eski borçlar önce kapanacak (FIFO) varsayımıyla satışlara dağıtılır.
