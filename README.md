@@ -1,4 +1,4 @@
-# SilopiDijital Veresiye 0.3.1
+# SilopiDijital Veresiye 0.3.2
 
 Ferhat Büfe müşterileri için Silopi Dijital markalı, telefona kurulabilir müşteri veresiye portalı.
 
@@ -11,7 +11,7 @@ Ferhat Büfe müşterileri için Silopi Dijital markalı, telefona kurulabilir m
 - Vite development proxy uses the exact current project publishable key from server-only config; no `.env` key override is required
 - Supabase Edge Functions üzerinden yalnızca ProPOS Cari müşterileri, borç bakiyeleri ve veresiye alışverişleri
 
-## Müşteri portalı özellikleri (0.3.1)
+## Müşteri portalı özellikleri (0.3.2)
 
 - Müşteri, oturum anahtarıyla ProPOS'tan güncel bakiye ve alışverişleri yeniden yükleyebilir.
 - Alışveriş geçmişi, ProPOS tarih kayıtlarından ay/yıl bazında filtrelenebilir.
@@ -21,7 +21,7 @@ Ferhat Büfe müşterileri için Silopi Dijital markalı, telefona kurulabilir m
 - Her alışveriş kaydındaki ürün satırında **İtiraz et** bağlantısı bulunur. WhatsApp mesajı ürün, miktar, fiyat, alışveriş tarihi ve fiş numarasıyla hazırlanır; hedef numara +90 543 403 3573'tür.
 - Müşteri arayüzü güncellemelerinde eski PWA önbelleğinin kullanılmaması için service-worker cache sürümü artırılmıştır.
 
-Gerçek zamanlı anlık bildirimler bu sürümde etkin değildir. Bunun için VAPID anahtarları, push aboneliği saklama, sunucu tarafı bildirim gönderimi ve ProPOS satış olayına bağlı tetikleyici gerekir.
+Gerçek zamanlı Web Push bildirimleri eklendi. Müşteri cihazı kendi oturum anahtarıyla Push aboneliği kaydeder; ProPOS veresiye satışı ve tahsilat olayları mevcut Supabase Push Edge Functions üzerinden bildirime dönüşür. Vercel dağıtımında `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` ve `PUSH_WEBHOOK_SECRET` ortam değişkenleri sunucu tarafında tanımlı olmalıdır.
 
 ## Veri kapsamı
 
@@ -61,6 +61,12 @@ Müşteri ekranındaki **Beni hatırla** seçeneği açık olduğunda tarayıcı
 ## Canlı müşteri yayını için önemli
 
 Canlı yayından önce `/api/veresiye/health` kontrolünün başarılı olduğunu doğrulayın ve kontrollü bir test müşteri koduyla giriş yapın. ProPOS ana tablolarındaki mevcut anonim Data API izinleri için ayrıca güvenlik sertleştirmesi gerekir; bu bitmeden gerçek müşterilere QR kodu dağıtmayın.
+
+## 0.3.2 yayın notu
+
+- `account_status_version: 2` doğrulaması zorunlu hale getirildi. Eski Edge Function yanıtı artık tüm fişleri sessizce açık hesap olarak göstermiyor.
+- FIFO borç dağıtımı kuruş cinsinden hesaplanır. Gerçek ödeme hareketleri müşteri ekranına açılmaz; ProPOS yalnızca toplu cari bakiye sunduğu için fiş bazlı eşleştirme bilgilendirme amaçlı FIFO varsayımıdır.
+- Push API bu pakette Vercel Node.js Function olarak sağlanır. Mevcut Cloudflare Pages proxy'si değiştirilmemiştir; Cloudflare dağıtımı için ayrı Push gönderim adaptörü gerekir.
 
 ## 0.3.1 yayın notu
 
