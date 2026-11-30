@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - fix/push-account-history-0.3.2
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: write
