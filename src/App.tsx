@@ -70,8 +70,8 @@ function monthLabelFromKey(value: string): string {
 }
 
 function escapeHtml(value: string): string {
-  const replacements: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' };
-  return value.replace(/[&<>\"']/g, (character) => replacements[character] || character);
+  const replacements: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return value.replace(/[&<>"']/g, (character) => replacements[character] || character);
 }
 
 function openAccountStatement(customer: Customer, purchases: Purchase[], periodLabel: string) {
