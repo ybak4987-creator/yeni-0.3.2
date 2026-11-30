@@ -14,5 +14,5 @@ assert.match(html, /<meta name="mobile-web-app-capable" content="yes"\s*\/>/, 'S
 assert.match(html, /silopi-dijital-logo\.png/, 'Social preview must use the official ProPOS logo');
 assert.match(html, /<meta name="apple-mobile-web-app-capable" content="yes"\s*\/>/, 'Apple-specific PWA capability meta must remain for iOS');
 assert.ok(manifest.icons.some((icon) => icon.src === '/icon-512.png'), 'Original app icon must remain in PWA manifest');
-assert.match(serviceWorker, /silopi-veresiye-v10/, 'Service worker cache must be bumped so installed PWAs receive the new customer portal');
+assert.match(serviceWorker, /silopi-veresiye-v11/, 'Service worker cache must be bumped so installed PWAs receive the new customer portal');
 console.log('PASS: Exact Yunus ProPOS logo and app icon reused; substituted portal logo removed; standard and Apple PWA metadata present; service worker cache version bumped.');
